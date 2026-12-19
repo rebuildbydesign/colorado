@@ -20,7 +20,8 @@ export function pct(share) {
   const p = share * 100;
   if (p === 0) return '0%';
   if (p > 0 && p < 0.1) return '<0.1%';
-  return `${p < 10 ? p.toFixed(1) : p.toFixed(0)}%`;
+  const r = Math.round(p * 10) / 10; // round first, so 9.96% reads 10%, not 10.0%
+  return `${r < 10 ? r.toFixed(1) : r.toFixed(0)}%`;
 }
 
 export const escapeHTML = (s) =>

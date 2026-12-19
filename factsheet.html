@@ -62,10 +62,22 @@
   </script>
   <!-- END PASSWORD PAGE -->
   <nav class="toolbar">
-    <a href="index.html" id="back">‹ Back to the Map</a>
-    <label class="sr-only" for="jump">Pick another place</label>
-    <select id="jump"></select>
-    <button type="button" id="print">Print or Save as PDF</button>
+    <div class="tb-row">
+      <a href="index.html" id="back">‹ Back to the Map</a>
+      <button type="button" id="print">Print or Save as PDF</button>
+    </div>
+    <div class="tb-row finder" role="group" aria-labelledby="find-l">
+      <span id="find-l" class="find-l">Find a Fact Sheet by</span>
+      <div class="kinds">
+        <button type="button" data-kind="county" aria-pressed="false">County</button>
+        <button type="button" data-kind="town" aria-pressed="false">Municipality</button>
+        <button type="button" data-kind="house" aria-pressed="false">State House</button>
+        <button type="button" data-kind="senate" aria-pressed="false">State Senate</button>
+        <button type="button" data-kind="congress" aria-pressed="false">Congress</button>
+      </div>
+      <label class="sr-only" for="jump">Pick a place</label>
+      <select id="jump"></select>
+    </div>
   </nav>
   <article id="sheet" class="sheet" aria-live="polite"><p>Loading…</p></article>
   <script type="module" src="js/factsheet.js"></script>

@@ -5,10 +5,19 @@
 html, body { margin: 0; background: #3a3d40; color: var(--ink); font: 10.5pt/1.35 var(--font); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.toolbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: center; padding: 10px 16px; background: #111; }
+.toolbar { position: sticky; top: 0; z-index: 2; background: #111; }
+.tb-row { display: flex; gap: 10px; align-items: center; padding: 10px 16px; }
 .toolbar a { color: #fff; font: 700 15px var(--font); text-decoration: none; margin-right: auto; }
-.toolbar select { max-width: 280px; padding: 7px; font: 15px var(--font); }
-.toolbar button { padding: 8px 14px; background: var(--accent); border: 0; font: 700 15px var(--font); cursor: pointer; }
+.toolbar select { min-width: 240px; max-width: 320px; padding: 7px; font: 15px var(--font); }
+#print { padding: 8px 14px; background: var(--accent); border: 0; font: 700 15px var(--font); cursor: pointer; }
+/* Place-type buttons: same look as the map's segmented buttons (app.css .segmented) */
+.finder { flex-wrap: wrap; padding-top: 8px; background: #1f1f1f; border-top: 1px solid #3a3a3a; }
+.find-l { color: #fff; font: 700 15px var(--font); }
+.kinds { display: flex; gap: 4px; flex-wrap: wrap; }
+.kinds button { padding: 7px 12px; background: none; border: 1px solid #555; color: #b5b5b5; font: 15px var(--font); cursor: pointer; }
+.kinds button:hover { border-color: #fff; color: #fff; }
+.kinds button[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; font-weight: 700; }
+.kinds button:focus-visible, .toolbar select:focus-visible, #print:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .sheet { width: 8.5in; min-height: 11in; margin: 24px auto; padding: 0.35in 0.5in 0.28in; background: #fff; box-shadow: 0 6px 30px rgba(0,0,0,.5); }
 
@@ -84,11 +93,6 @@ table.reps td { text-align: left; }
   .sheet { margin: 0; box-shadow: none; width: 8.5in; height: 11in; overflow: hidden; }
   .tbc { background: none; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
-@media (max-width: 860px) {
-  .sheet { width: auto; min-height: 0; margin: 0; padding: 16px; font-size: 16px; }
-  .title-row, .hz-row, .two-col { grid-template-columns: 1fr; }
-  .placemap { max-width: 420px; }
 }
 .placemap .mapboxgl-ctrl-logo { width: 62px; height: 16px; } /* Mapbox's logo, smaller for print */
 .rank { margin: 0 0 4px; font-size: 9pt; }
@@ -248,3 +252,19 @@ thead tr.grp th[colspan] { border-bottom: 1px solid var(--line); }
 .part-h { margin-bottom: 5px; }
 .foot { line-height: 1.2; }
 .hz { padding: 7px 10px 5px; } .top { padding-bottom: 4px; } .headline { margin-top: 5px; }
+
+/* Map picture (19 Dec): once the map has drawn it is copied into an <img>, so print never depends on WebGL repainting.
+   Sits above the live canvas, below Mapbox's logo (z-index 2 in mapbox-gl.css). */
+.pm-snap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; }
+
+/* Phone layout. Screen only: a Letter page prints 816px wide, so a plain max-width rule turned print into this (19 Dec).
+   Last in the file so the desktop grid rules above don't undo it. html.measure turns it off while fitPage measures the Letter layout. */
+@media screen and (max-width: 860px) {
+  .toolbar { position: static; } /* on a phone the two rows would cover a third of the screen */
+  .tb-row { flex-wrap: wrap; }
+  .toolbar select { min-width: 0; width: 100%; max-width: none; }
+  html:not(.measure) .sheet { width: auto; min-height: 0; margin: 0; padding: 16px; font-size: 16px; }
+  html:not(.measure) .title-row, html:not(.measure) .hz-row, html:not(.measure) .two-col, html:not(.measure) .wx-row { grid-template-columns: 1fr; }
+  html:not(.measure) .placemap { max-width: 420px; }
+}
+#print:disabled { opacity: .7; cursor: progress; }

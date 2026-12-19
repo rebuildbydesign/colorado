@@ -17,10 +17,10 @@ const nth = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 
 const RK = { ...KINDS, house: 'districts', senate: 'districts', congress: 'districts' };
 // "1st of 52 counties with flood maps". Ranks count properties at risk (1 = most); flood and both leave out places without a full flood map.
 const rankLine = (p, h, d) => (p.rank?.[h] && d.parcels > 0
-  ? `<p class="rk">Rank: <b>${nth(p.rank[h][0])}</b> of ${p.rank[h][1]}${h === 'fire' ? ` ${RK[p.level]}` : ' with flood maps'}</p>` : '<p class="rk">&nbsp;</p>');
+  ? `<p class="rk">Rank: <b>${nth(p.rank[h][0])}</b> of ${p.rank[h][1]}${h === 'fire' || DISTRICT_VIEWS.includes(p.level) ? ` ${RK[p.level]}` : ' with flood maps'}</p>` : '<p class="rk">&nbsp;</p>');
 
 // Residents: nearest 100 under 10,000, else nearest 1,000.
-const about = (n) => count(Math.round(n / (n < 10000 ? 100 : 1000)) * (n < 10000 ? 100 : 1000));
+const about = (n) => (n < 100 ? count(n) : count(Math.round(n / (n < 10000 ? 100 : 1000)) * (n < 10000 ? 100 : 1000)));
 
 // ---------- place map: a street map zoomed to the place, outlined, with a small Colorado inset ----------
 
@@ -42,17 +42,21 @@ function placeMap(shape, counties) {
 
 // Properties at risk inside the place, from the same tiles as the online map. Flood and both draw on top: they are rarer.
 // Resolves once every tile has drawn, so print and PDF never catch a half-drawn map.
+let MAP = null, SETTLE = null; // one live map at a time: switching places frees the old WebGL context (browsers cap them)
+function dropMap() { SETTLE?.(false); MAP?.remove(); MAP = SETTLE = null; } // an old map never goes idle: settle its promise
 function drawMap(shape) {
+  dropMap();
   mapboxgl.accessToken = MAPBOX_TOKEN;
   const tiles = (n) => [`${new URL('tiles/', location.href).href}${n}/{z}/{x}/{y}.pbf`]; // URL() would escape the {z} braces
   const holes = rings(shape.geometry).map((poly) => poly[0]);
   const veil = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...holes] } };
   const box = holes.flat(), xs = box.map((c) => c[0]), ys = box.map((c) => c[1]);
   const map = new mapboxgl.Map({ container: 'pm-gl', style: 'mapbox://styles/mapbox/light-v11', interactive: false, attributionControl: false,
-    preserveDrawingBuffer: true, bounds: [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], fitBoundsOptions: { padding: 18 } });
+    preserveDrawingBuffer: true, pixelRatio: Math.max(devicePixelRatio || 1, 3), bounds: [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], fitBoundsOptions: { padding: 18 } });
   // Small shapes vanish at district scale, so each gets a thin outline in its own colour, like the online map.
+  MAP = map;
   const thin = ['interpolate', ['linear'], ['zoom'], 6, 1.4, 11, 0.6, 13, 0];
-  return new Promise((resolve) => map.on('load', () => {
+  return new Promise((resolve) => { SETTLE = resolve; map.on('load', () => {
     map.addSource('fire', { type: 'vector', tiles: tiles('fire'), minzoom: 4, maxzoom: 13 });
     map.addSource('parcels', { type: 'vector', tiles: tiles('parcels'), minzoom: 4, maxzoom: 13 });
     const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
@@ -68,8 +72,16 @@ function drawMap(shape) {
     map.addLayer({ id: 'veil', type: 'fill', source: 'veil', paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.6 } });
     map.addSource('place', { type: 'geojson', data: shape });
     map.addLayer({ id: 'place', type: 'line', source: 'place', paint: { 'line-color': '#1a1a1a', 'line-width': 2 } });
-    map.once('idle', resolve);
-  }));
+    // Copy the drawn map into an <img>: a print resize clears a WebGL canvas, and Chrome prints before it repaints (19 Dec blank map).
+    map.once('idle', () => {
+      if (MAP !== map) return resolve(false); // the reader already moved on to another place
+      const img = new Image();
+      img.className = 'pm-snap'; img.alt = '';
+      img.onload = () => { if (MAP === map) map.getContainer().appendChild(img); resolve(MAP === map); };
+      img.onerror = () => resolve(false);
+      img.src = map.getCanvas().toDataURL('image/png');
+    });
+  }); });
 }
 
 // Colorado's counties with the place filled in; tiny places get a ring so they can be found.
@@ -91,7 +103,7 @@ function inset(shape, counties) {
 // Who lives here, as it is today. The hazard boxes below carry the at-risk numbers.
 function headline(p) {
   if (p.no_parcels) return `<p class="headline">${esc(p.name)} has no property data from the state yet, so its properties at risk cannot be counted.</p>`;
-  return `<p class="headline">${esc(p.name)} is home to about <b>${about(p.residents)}</b> people on <b>${count(p.parcels)}</b> properties.</p>`;
+  return `<p class="headline">${esc(p.name)} is home to about <b>${about(p.residents)}</b> people on <b>${count(p.parcels)}</b> ${p.parcels === 1 ? 'property' : 'properties'}.</p>`;
 }
 
 function hazardBlock(p, state, key) {
@@ -147,14 +159,18 @@ function weatherSection(id, p, places, heat, w) {
   const one = (k) => {
     const cls = `wx-${k}`, key = k === 'snow' ? 'above32' : 'drought', st = w.state[key], of = k === 'snow' ? st.counties : 64;
     const unit = k === 'snow' ? 'days a snow season' : 'weeks a year', where = k === 'snow' ? 'Nov to Apr, land 9,000 ft and higher' : 'Half or more of the county';
+    let cid = countyIds[0];
     if (countyIds.length > 1) { // district over several counties: the range across them
-      const rows = countyIds.map((c) => ({ name: places[c].name.replace(/ County$/, ''), v: w.counties[c]?.[key]?.d })).filter((x) => x.v != null).sort((a, b) => b.v - a.v);
-      if (!rows.length) return wxGap(cls, T[k], `By county · ${where}`, 'No county in this district has land 9,000 ft or higher');
-      const hi = rows[0], lo = rows.at(-1);
-      return wxCard({ cls, title: T[k], tag: `Range across ${rows.length} of ${countyIds.length} counties`, bigText: `${fmtN(lo.v)}–${fmtN(hi.v)}`, unit, vals: null,
-        rows: [['Highest', `${esc(hi.name)} ${fmtN(hi.v)}`], ['Lowest', `${esc(lo.name)} ${fmtN(lo.v)}`]], avg: st.d, rank: null });
+      const rows = countyIds.map((c) => ({ id: c, name: places[c].name.replace(/ County$/, ''), v: w.counties[c]?.[key]?.d })).filter((x) => x.v != null).sort((a, b) => b.v - a.v);
+      if (!rows.length) return wxGap(cls, T[k], `By county · ${where}`, `No county in this ${p.level === 'town' ? 'municipality' : 'district'} has land 9,000 ft or higher`);
+      if (rows.length === 1) cid = rows[0].id; // only one county has a number: show it, not a "61–61" range
+      else {
+        const hi = rows[0], lo = rows.at(-1);
+        return wxCard({ cls, title: T[k], tag: `Range across ${rows.length} of ${countyIds.length} counties`, bigText: `${fmtN(lo.v)}–${fmtN(hi.v)}`, unit, vals: null,
+          rows: [['Highest', `${esc(hi.name)} ${fmtN(hi.v)}`], ['Lowest', `${esc(lo.name)} ${fmtN(lo.v)}`]], avg: st.d, rank: null });
+      }
     }
-    const cid = countyIds[0], d = w.counties[cid]?.[key], cname = esc(places[cid].name);
+    const d = w.counties[cid]?.[key], cname = esc(places[cid].name);
     const tag = p.level === 'county' ? where : `${cname} number`;
     if (!d) return wxGap(cls, T[k], tag, `No land 9,000 ft or higher in ${cname}`);
     return wxCard({ cls, title: T[k], tag, big: d.d, unit, vals: k === 'snow' ? d.days_by_year : d.weeks_by_year,
@@ -175,7 +191,7 @@ function assetTable(p) {
   return `<section class="block"><h3>Public Assets at Risk</h3>
     <table><thead><tr class="grp"><th></th><th></th><th colspan="3">At risk</th></tr><tr><th>Type</th><th>All</th><th class="c-flood">Flood</th><th class="c-fire">Wildfire</th><th class="c-both">Both</th></tr></thead>
     <tbody>${top.map((r) => `<tr><td>${r.name}</td><td>${count(r.n)}</td><td>${fl(r.flood)}</td><td>${count(r.fire)}</td><td>${fl(r.both)}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>All ${rows.length} types</td><td>${count(sum('n'))}</td><td>${fl(sum('flood'))}</td><td>${count(sum('fire'))}</td><td>${fl(sum('both'))}</td></tr></tfoot></table></section>`;
+    <tfoot><tr><td>${rows.length === 1 ? 'All 1 type' : `All ${rows.length} types`}</td><td>${count(sum('n'))}</td><td>${fl(sum('flood'))}</td><td>${count(sum('fire'))}</td><td>${fl(sum('both'))}</td></tr></tfoot></table></section>`;
 }
 
 // District: its counties. County: its municipalities. Both only count the part inside.
@@ -185,17 +201,17 @@ function breakdown(p, places) {
   if (!src || p.no_parcels) return '';
   const rows = Object.entries(src).map(([id, [flood, fire, both]]) => ({ name: places[id].name, flood, fire, both, n: p.county_parcels?.[id] }))
     .sort((a, b) => (b.flood ?? 0) + (b.fire ?? 0) - (a.flood ?? 0) - (a.fire ?? 0) || a.name.localeCompare(b.name));
-  const shown = rows.slice(0, ROWS);
+  const shown = rows.slice(0, ROWS), tot = (r) => (r.flood ?? 0) + (r.fire ?? 0); // same sort key as above
   return `<section class="block"><h3>${district ? 'Counties in This District' : 'Municipalities in This County'}</h3>
     <table><thead><tr><th>${district ? 'County (part in district)' : 'Municipality'}</th><th class="c-flood">Flood</th><th class="c-fire">Wildfire</th><th class="c-both">Both</th></tr></thead>
     <tbody>${shown.map((r) => `<tr><td>${esc(r.name)}</td><td>${count(r.flood)}</td><td>${count(r.fire)}</td><td>${count(r.both)}</td></tr>`).join('')}</tbody></table>
-    ${rows.length > ROWS ? `<p class="fine">Plus ${rows.length - ROWS} more with fewer properties at risk. All of them are on the map.</p>` : ''}</section>`;
+    ${rows.length > ROWS ? `<p class="fine">Plus ${rows.length - ROWS} more${tot(rows[ROWS]) < tot(rows[ROWS - 1]) ? ' with fewer properties at risk' : ''}. All of them are on the map.</p>` : ''}</section>`;
 }
 
 function repsLines(p, places) {
   if (!p.districts) return '';
   const say = (ids) => (ids.length === 1 ? `District ${places[ids[0]].num}${places[ids[0]].rep ? `, ${rep(places[ids[0]].rep)}` : ''}`
-    : `Districts ${ids.map((id) => places[id].num).join(', ')}`);
+    : `Districts ${ids.map((id) => places[id].num).sort((a, b) => a - b).join(', ')}`);
   return `<dl class="reps-h">${DISTRICT_VIEWS.map((v) => `<dt>${VIEWS[v].label}</dt><dd>${say(p.districts[v] || [])}</dd>`).join('')}</dl>`;
 }
 
@@ -212,8 +228,11 @@ function gaps(p) {
 
 // Too long for one Letter page (e.g. review boxes + hot days row): tighten step by step, only as far as needed.
 // Goal: all text on the page with at least 10px to spare (the bottom padding may shrink).
-const overPage = (el) => el.scrollHeight - parseFloat(getComputedStyle(el).paddingBottom) + 10 > 11 * 96;
-function fitPage(el) {
+// Measured in the Letter layout even on a narrow screen (html.measure turns the phone rules off), so print gets the same sheet.
+const measured = (f) => { document.documentElement.classList.add('measure'); try { return f(); } finally { document.documentElement.classList.remove('measure'); } };
+const overPage = (el) => measured(() => el.scrollHeight - parseFloat(getComputedStyle(el).paddingBottom) + 10 > 11 * 96);
+function fitPage(el) { measured(() => fitLetter(el)); }
+function fitLetter(el) {
   el.classList.remove('fit1', 'fit2', 'fit3');
   const over = () => el.scrollHeight - parseFloat(getComputedStyle(el).paddingBottom) + 10 > 11 * 96;
   for (const k of ['fit1', 'fit2', 'fit3']) {
@@ -264,14 +283,29 @@ async function init() {
   const views = ['county', 'town', ...DISTRICT_VIEWS];
   const [places, heat, weather, ...geo] = await Promise.all([get('data/places.json'), get('data/heat.json'), get('data/weather.json'), ...views.map((v) => get(VIEWS[v].file))]);
   const shapes = Object.fromEntries(views.map((v, i) => [v, geo[i]]));
-  const opts = views.map((v) => `<optgroup label="${VIEWS[v].label}">${shapes[v].features.map((f) => f.properties)
+  // Find a Fact Sheet by: one button per place type; the list then shows only that type.
+  const opts = Object.fromEntries(views.map((v) => [v, `<option value="" disabled>${VIEWS[v].pick}</option>${shapes[v].features.map((f) => f.properties)
     .sort((a, b) => (a.NUM ? a.NUM - b.NUM : a.NAME.localeCompare(b.NAME)))
-    .map((f) => `<option value="${linkName(f.PLACE_ID, places[f.PLACE_ID])}">${esc(places[f.PLACE_ID].name)}</option>`).join('')}</optgroup>`).join('');
-  $('#jump').innerHTML = opts;
+    .map((f) => `<option value="${linkName(f.PLACE_ID, places[f.PLACE_ID])}">${esc(places[f.PLACE_ID].name)}</option>`).join('')}`]));
+  let kind = null;
+  const setKind = (k) => {
+    if (k !== kind) { $('#jump').innerHTML = opts[k]; kind = k; }
+    document.querySelectorAll('.kinds button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === k)));
+    $('#jump').setAttribute('aria-label', VIEWS[k].pick);
+  };
+  document.querySelectorAll('.kinds button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.kind === kind) return $('#jump').focus();
+    setKind(b.dataset.kind);
+    $('#jump').value = ''; // the prompt line, until a place is picked
+    $('#jump').focus();
+    try { $('#jump').showPicker(); } catch { /* older browsers: the list is focused instead */ }
+  }));
+  let mapReady = Promise.resolve();
   const show = () => {
     const id = location.hash.length > 1 ? resolve(location.hash, places) : 'HOUSE-49';
     const p = places[id];
-    if (!p || p.level === 'state') { $('#sheet').innerHTML = '<p>Place not found.</p>'; return; }
+    if (!p || p.level === 'state') { dropMap(); $('#sheet').innerHTML = '<p>Place not found.</p>'; return; }
+    setKind(p.level);
     $('#jump').value = linkName(id, p);
     $('#back').href = `index.html#${linkName(id, p)}`;
     document.title = `${p.name}: Colorado Uncovered Fact Sheet`;
@@ -281,10 +315,22 @@ async function init() {
     fitPage($('#sheet'));
     if (overPage($('#sheet'))) { ROWS = 4; $('#sheet').innerHTML = sheet(id, p, places, shapes, heat, weather); fitPage($('#sheet')); }
     const shape = shapes[p.level].features.find((f) => f.properties.PLACE_ID === id);
-    drawMap(shape).then(() => { document.body.dataset.ready = '1'; });
+    mapReady = drawMap(shape).then((ok) => { if (ok) document.body.dataset.ready = '1'; });
   };
-  $('#jump').addEventListener('change', (e) => { location.hash = e.target.value; });
-  $('#print').addEventListener('click', () => print());
+  $('#jump').addEventListener('change', (e) => { if (e.target.value) location.hash = e.target.value; });
+  // Print waits for the map picture (at most 15 s), so a quick click never prints an empty map box.
+  // One wait at a time; if the place changes while waiting, wait for the new map instead. Never more than 15 s.
+  $('#print').addEventListener('click', async () => {
+    const btn = $('#print'), end = Date.now() + 15000;
+    if (btn.disabled) return;
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    for (let p = mapReady; Date.now() < end; p = mapReady) {
+      await Promise.race([p, new Promise((r) => setTimeout(r, end - Date.now()))]);
+      if (p === mapReady) break;
+    }
+    btn.disabled = false; btn.removeAttribute('aria-busy');
+    print();
+  });
   addEventListener('hashchange', show);
   show();
 }
