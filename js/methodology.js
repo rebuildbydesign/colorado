@@ -115,6 +115,7 @@ function topics(places) {
       'An asset counts as at risk when the floodplain, or land at elevated wildfire risk, is within 100 ft of it. Parks and Superfund sites count if any part touches it.',
     ], Object.keys(SRC).filter((k) => k.startsWith('a_'))],
     ['people', 'Property and People', 'var(--muted)', [
+      '<b>One property file.</b> We combined every county’s parcel records into one statewide file, with one ID for each property. Each property stays with the county that assesses it, and a point inside it shows which town and districts it falls in. Every number on the map and fact sheets adds up from that one file.',
       `<b>Property values</b> are what county assessors report, from state, county and commercial parcel data. Each county’s newest year is used (mostly 2023 to 2026). ${noValue.length ? `Dollar totals leave out counties with no value data (${names(noValue)}).` : 'Every county has property values.'}${most.length ? ` Most values are missing in ${names(most)}.` : ''}`,
       '<b>Property tax</b> is an estimate from each county’s tax rate.',
       '<b>Residents</b> are estimated by spreading each census block’s 2020 population across its properties.',
