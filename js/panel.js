@@ -2,7 +2,7 @@
 
 import { iconSvg } from './assets.js';
 import { ASSET_TYPES, fireLevel, floodLevel, HAZARDS, hazardWords } from './config.js';
-import { count, escapeHTML as esc, money, pct, titleCase } from './format.js';
+import { count, escapeHTML as esc, legendCase, money, pct, titleCase } from './format.js';
 import { atLevel } from './levels.js';
 
 // High and Medium switches. Each shows its own count (n) if given, and stays readable when off.
@@ -49,7 +49,7 @@ export function legend(hz, assetsOn, riskOnly, ready, lv, counts) {
   const words = hazardWords(ready ? hz : 'flood', lv); // at high flood risk
   const on = (k, html) => (lv === 'all' || lv === k ? html : '');
   const h = HAZARDS[hz];
-  const li = (cls, text, style = '') => `<li><span class="${cls}"${style && ` style="${style}"`}></span>${text}</li>`;
+  const li = (cls, text, style = '') => `<li><span class="${cls}"${style && ` style="${style}"`}></span>${legendCase(text)}</li>`;
   const risk = { flood: li('sw sw-parcel', 'Property at high flood risk') + li('sw sw-floodplain', '100-year floodplain'),
     fire: on('hi', li('sw sw-hi', 'High (70th percentile and up)')) + on('mo', li('sw sw-mo', 'Medium (40th to 70th percentile)')),
     both: li('sw sw-both', `Property ${hazardWords('both', lv)}`) }[hz];

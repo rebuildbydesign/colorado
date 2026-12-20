@@ -32,3 +32,8 @@ export function titleCase(s) {
   if (!s || s !== s.toUpperCase()) return s || '';
   return s.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase());
 }
+
+// Legend items in Title Case (Judy 20 Dec): "100-year floodplain" -> "100-Year Floodplain". Small words stay lower
+// (not first); units and numbers stay as written ("100 ft", "70th").
+const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with', 'ft']);
+export const legendCase = (s) => s.replace(/(?<![\w'’])[A-Za-z][\w'’]*/g, (w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1)));

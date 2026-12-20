@@ -62,10 +62,10 @@ function lot(w, frac, fill, house, shop) {
 
 function parcelRule(hz) {
   const [fill, land, word, safe] = hz === 'flood'
-    ? ['#3a7fc3', '100-year floodplain', 'in the floodplain', 'on dry ground']
-    : ['#f27407', 'Land at elevated wildfire risk', 'at elevated risk', 'on land that is not'];
+    ? ['#3a7fc3', '100-Year Floodplain', 'in the floodplain', 'on dry ground']
+    : ['#f27407', 'Land at Elevated Wildfire Risk', 'at elevated risk', 'on land that is not'];
   return `<figure class="dia" role="group" aria-label="How a property counts as at ${hz === 'flood' ? 'high flood' : 'elevated wildfire'} risk">
-    <div class="dia-key"><span><i class="k-lot"></i>Property (its land, as the county draws it)</span><span><i style="background: ${fill}"></i>${land}</span></div>
+    <div class="dia-key"><span><i class="k-lot"></i>Parcel Boundary</span><span><i style="background: ${fill}"></i>${land}</span></div>
     <div class="dia-row">
       ${cell('Home', lot(150, 0.7, fill, 'dry'), [`70% ${word}`], true)}
       ${cell('Business', lot(130, 0.5, fill, 'half', true), [`50% ${word}`], true)}
@@ -79,7 +79,7 @@ function parcelRule(hz) {
 const BAND = (c = '#3a7fc3') => `<path d="M0,104 C60,96 120,112 180,100 L180,140 L0,140 Z" fill="${c}"/>`;
 const RING = (cy) => `<circle cx="90" cy="${cy}" r="44" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-dasharray="4 4" stroke-width="1.5"/><circle cx="90" cy="${cy}" r="6" fill="#fff"/>`;
 const ASSET_RULE = `<figure class="dia" role="group" aria-label="How a public asset counts as at risk">
-  <div class="dia-key"><span><i style="background: #3a7fc3"></i>Floodplain</span><span><i style="background: #f27407"></i>Land at elevated wildfire risk</span><span><i class="k-ring"></i>100 ft around the asset</span></div>
+  <div class="dia-key"><span><i style="background: #3a7fc3"></i>Floodplain</span><span><i style="background: #f27407"></i>Land at Elevated Wildfire Risk</span><span><i class="k-ring"></i>100 ft Around the Asset</span></div>
   <div class="dia-row eq">
     ${cell('Fire station', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND()}${RING(76)}<line x1="90" y1="76" x2="134" y2="76" stroke="#fff"/><text x="112" y="70" text-anchor="middle">100 ft</text></svg>`, ['Risky land within 100 ft'], true)}
     ${cell('Park', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND('#f27407')}<path d="M35,40 L150,32 L160,106 L40,108 Z" fill="rgba(116,196,118,.35)" stroke="#74c476" stroke-width="2"/></svg>`, ['Touches risky land'], true)}

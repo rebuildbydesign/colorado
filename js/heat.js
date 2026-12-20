@@ -1,6 +1,6 @@
 // Hot days (90F+) layer, popup tab and statewide card. Data: data/heat.json (build/build_heat.py).
 
-import { count, escapeHTML as esc } from './format.js';
+import { count, escapeHTML as esc, legendCase } from './format.js';
 import { switchBar } from './weather.js';
 
 const nth = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th'}`;
@@ -17,7 +17,7 @@ export function heatLegend(heat) {
   const m = heat.META, ramp = m.ramp, b = m.breaks;
   const labels = [`${b[0]} to ${b[1]} days`, `${b[1]} to ${b[2]}`, `${b[2]} to ${b[3]}`, `${b[3]} to ${b[4]}`, `${b[4]} or more`];
   return `<div class="legend-title">Days 90°F or Hotter a Year</div>
-    <ul class="legend-list">${ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${labels[i]}</li>`).reverse().join('')}
+    <ul class="legend-list">${ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${legendCase(labels[i])}</li>`).reverse().join('')}
       <li><span class="sw" style="background:none;border:1px solid #6d7275"></span>Under 1 day</li></ul>
     <p class="legend-note">Average a year, 2006 to 2025.</p>`;
 }

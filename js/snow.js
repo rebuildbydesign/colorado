@@ -1,7 +1,7 @@
 // Days Above 32°F under Extreme Weather: days above 32°F in snowpack areas, November to April, by county.
 // County fill, legend, statewide card, popup (ski jobs and snowpack folded). Data: data/weather.json (above32 + snow).
 
-import { escapeHTML as esc } from './format.js';
+import { escapeHTML as esc, legendCase } from './format.js';
 import { YEARS, countyLinks, districtCounties, fold, measureCard, pointer, r } from './weather.js';
 
 export const SNOW = {
@@ -23,7 +23,7 @@ export function snowLegend() {
   const b = SNOW.breaks;
   const labels = [`Under ${b[0]} days`, `${b[0]} to ${b[1]}`, `${b[1]} to ${b[2]}`, `${b[2]} to ${b[3]}`, `${b[3]} or more`];
   return `<div class="legend-title">Days Above 32°F in Snowpack Areas</div>
-    <ul class="legend-list">${SNOW.ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${labels[i]}</li>`).reverse().join('')}
+    <ul class="legend-list">${SNOW.ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${legendCase(labels[i])}</li>`).reverse().join('')}
       <li><span class="sw sw-none"></span>No land 9,000 ft and higher</li></ul>
     <p class="legend-note">Average a snow season, November to April, 2006 to 2025. Snowpack areas = land 9,000 ft and higher in each county.</p>`;
 }

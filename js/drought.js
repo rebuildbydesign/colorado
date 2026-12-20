@@ -1,5 +1,6 @@
 // Severe Drought under Extreme Weather: county fill, legend, statewide card, popup. Data: data/weather.json (drought + farm).
 
+import { legendCase } from './format.js';
 import { YEARS, countyLinks, districtCounties, fold, measureCard, pointer, r } from './weather.js';
 
 export const DROUGHT = {
@@ -21,7 +22,7 @@ export function droughtLegend() {
   const b = DROUGHT.breaks;
   const labels = [`Under ${b[0]} weeks`, `${b[0]} to ${b[1]}`, `${b[1]} to ${b[2]}`, `${b[2]} to ${b[3]}`, `${b[3]} or more`];
   return `<div class="legend-title">Weeks a Year in Severe Drought</div>
-    <ul class="legend-list">${DROUGHT.ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${labels[i]}</li>`).reverse().join('')}</ul>
+    <ul class="legend-list">${DROUGHT.ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${legendCase(labels[i])}</li>`).reverse().join('')}</ul>
     <p class="legend-note">Average a year, 2006 to 2025, by county.</p>`;
 }
 
