@@ -6,7 +6,7 @@ import { escapeHTML as esc } from './format.js';
 const SRC = {
   nfhl: ["FEMA National Flood Hazard Layer", "FEMA, statewide file Dec 2026", "https://www.fema.gov/flood-maps/national-flood-hazard-layer"],
   cwcb: ["Colorado Hazard Mapping (state flood maps, 6 counties)", "Colorado Water Conservation Board", "https://coloradohazardmapping.com/"],
-  fema_prelim: ["FEMA draft flood map (Costilla County)", "FEMA, 2021", "https://hazards.fema.gov/arcgis/rest/services/PrelimPending/Prelim_NFHL/MapServer/21"],
+  fema_prelim: ["FEMA preliminary flood map (Costilla County)", "FEMA, 2021", "https://hazards.fema.gov/arcgis/rest/services/PrelimPending/Prelim_NFHL/MapServer/21"],
   wrc: ["Wildfire Risk to Communities: Risk to Homes", "USDA Forest Service, 2024", "https://wildfirerisk.org/about/methods/"],
   prism: ["PRISM daily temperature", "PRISM Climate Group, Oregon State University", "https://prism.oregonstate.edu/"],
   acis: ["NOAA ACIS (how we pulled PRISM)", "NOAA Regional Climate Centers", "https://scacis.rcc-acis.org/"],
@@ -61,9 +61,9 @@ function lot(w, frac, fill, house, shop) {
 }
 
 function parcelRule(hz) {
-  const [fill, land, word, safe] = hz === 'flood'
-    ? ['#3a7fc3', '100-Year Floodplain', 'in the floodplain', 'on dry ground']
-    : ['#f27407', 'Land at Elevated Wildfire Risk', 'at elevated risk', 'on land that is not'];
+  const [fill, land, word, safe, wet] = hz === 'flood'
+    ? ['#3a7fc3', '100-Year Floodplain', 'in the floodplain', 'on dry ground', 'in the floodplain']
+    : ['#f27407', 'Land at Elevated Wildfire Risk', 'at elevated risk', 'on land that is not at elevated risk', 'on land at elevated risk'];
   return `<figure class="dia" role="group" aria-label="How a property counts as at ${hz === 'flood' ? 'high flood' : 'elevated wildfire'} risk">
     <div class="dia-key"><span><i class="k-lot"></i>Parcel Boundary</span><span><i style="background: ${fill}"></i>${land}</span></div>
     <div class="dia-row">
@@ -72,7 +72,7 @@ function parcelRule(hz) {
       ${cell('Vacant land', lot(120, 0.5, fill), [`50% ${word}`], true)}
       ${cell('Farm or ranch', lot(190, 0.3, fill, 'wet'), [`30% ${word}`], false)}
     </div>
-    <figcaption>Every property is measured the same way, whatever it is: homes, businesses, farms, campuses, government land and vacant lots. Half or more of the land counts. We measure land, not buildings, so a home counts even when the house is ${safe}.</figcaption></figure>`;
+    <figcaption>Every property is measured the same way, whatever it is: homes, businesses, farms, campuses, government land and vacant lots. Half or more of the land counts. We measure land, not buildings, so a home can count when its house is ${safe}, and a farm does not count when its house is ${wet}.</figcaption></figure>`;
 }
 
 // Drawing 2: public assets. Points count with risky land within 100 ft; shapes count if they touch it.
@@ -90,25 +90,27 @@ const ASSET_RULE = `<figure class="dia" role="group" aria-label="How a public as
 function topics(places) {
   const counties = (src) => Object.values(places).filter((p) => p.level === 'county' && p.flood_source === src).map((p) => p.name.replace(/ County$/, '')).sort();
   const state = counties('state'), prelim = counties('prelim');
+  const noMap = Object.values(places).filter((p) => p.level === 'county' && p.no_fema).map((p) => p.name.replace(/ County$/, '')).sort();
   const most = Object.values(places).filter((p) => p.level === 'county' && p.most_values_missing).map((p) => p.name);
   const noValue = [...new Set([...places.STATE.flood.no_value, ...places.STATE.fire.no_value])];
   return [
     ['flood', 'Flood', 'var(--flood)', [
       'A property counts as at <b>high flood risk</b> when half or more of its land is in the 100-year floodplain: land with a 1% chance of flooding in any year.',
       parcelRule('flood'),
-      `We use FEMA’s flood maps. Where FEMA has no final map, we use newer Colorado state flood maps (${names(state)} counties) or FEMA’s draft map (${names(prelim)} County).`,
-      '11 counties have no flood map at all, and in Garfield County FEMA’s map covers only the area around Silt. Gaps show as a dotted pattern, never as zero risk.',
+      'This is not an official flood determination and does not decide flood insurance. For a building, check <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener">FEMA’s Flood Map Service Center</a> or your county’s floodplain office.',
+      `We use FEMA’s digital flood maps. Where FEMA has no current digital map, we use newer Colorado state flood maps (${names(state)} counties) or FEMA’s preliminary map (${names(prelim)} County).`,
+      `${noMap.length} counties have no digital FEMA flood map (${names(noMap)}), and in Garfield County FEMA’s digital map covers only the area around Silt. Gaps show as a dotted pattern, never as zero risk.`,
     ], ['nfhl', 'cwcb', 'fema_prelim']],
     ['fire', 'Wildfire', 'var(--fire)', [
-      'A property counts as at <b>elevated wildfire risk</b> when half or more of its land is in Colorado’s top 60% on the U.S. Forest Service’s Risk to Homes map.',
+      'The U.S. Forest Service scores how much harm a wildfire could do to a home on each piece of land. We ranked those scores across Colorado. A property counts as at <b>elevated wildfire risk</b> when half or more of its land is in Colorado’s top 60%.',
       parcelRule('fire'),
-      '<b>High</b> means half or more of its land is in Colorado’s top 30%. <b>Medium</b> is the rest.',
-      'Levels are ranked within Colorado, so a place can show a different level on the Forest Service’s national website.',
+      '<b>High:</b> half or more of its land is in Colorado’s top 30%. <b>Medium:</b> elevated, but not High.',
+      'Levels compare Colorado places with each other. The Forest Service’s own website can rank against the whole country, so its level for a place can differ.',
     ], ['wrc']],
     ['assets', 'Public Assets', 'var(--accent)', [
       '17 kinds of public places, such as schools, hospitals, fire stations, bridges and power plants.',
       ASSET_RULE,
-      'An asset counts as at risk when the floodplain, or land at elevated wildfire risk, is within 100 ft of it. Parks and Superfund sites count if any part touches it.',
+      'Bridges, dams and wastewater plants are built by water, so they count for flood more often than other places (45% of bridges, compared with 4% of schools).',
     ], Object.keys(SRC).filter((k) => k.startsWith('a_'))],
     ['wx', 'Extreme Weather', 'var(--heat)', [
       'These numbers describe a place, not individual properties. All are yearly averages for 2006 to 2025.',
@@ -119,10 +121,11 @@ function topics(places) {
     ], ['prism', 'acis', 'usdm', 'rma', 'qcew', 'snotel', 'openskimap']],
     ['people', 'Property and People', 'var(--muted)', [
       '<b>One property file.</b> We combined every county’s parcel records into one statewide file, with one ID for each property. Each property stays with the county that assesses it, and a point inside it shows which town and districts it falls in. Every number on the map and fact sheets adds up from that one file.',
-      `<b>Property values</b> are what county assessors report, from state, county and commercial parcel data. Each county’s newest year is used (mostly 2023 to 2026). ${noValue.length ? `Dollar totals leave out counties with no value data (${names(noValue)}).` : 'Every county has property values.'}${most.length ? ` Most values are missing in ${names(most)}.` : ''}`,
-      '<b>Property tax</b> is an estimate from each county’s tax rate.',
-      '<b>Residents</b> are estimated by spreading each census block’s 2020 population across its properties.',
-      '<b>Districts</b> add up every property inside the State House, State Senate or Congressional district. <b>Ranks</b> compare places of the same kind; 1 = the most properties at risk.',
+      'Counts are properties (land parcels), not buildings. Vacant land counts, and each condo unit counts as its own property.',
+      `<b>Property values</b> are the market values county assessors report, from state, county and commercial parcel data. Each county’s newest year is used (mostly 2023 to 2026), so years differ by county. ${noValue.length ? `Dollar totals leave out counties with no value data (${names(noValue)}).` : 'Every county has property values.'}${most.length ? ` Most values are missing in ${names(most)}.` : ''}`,
+      '<b>Property tax</b> is an estimate: each property’s taxable value times its county’s average 2025 tax rate. Actual bills vary within a county.',
+      '<b>Residents</b> are an estimate: each census block’s 2020 population is split evenly across its properties, including empty lots. Use them for totals, not single properties.',
+      '<b>Districts</b> add up every property inside the State House, State Senate or Congressional district. <b>Ranks</b> compare places of the same kind, such as county with county; 1 = the most properties at risk.',
     ], ['co_parcels', 'regrid', 'fpd', 'landstats', 'census', 'muni', 'districts', 'openstates', 'congress']],
   ];
 }
