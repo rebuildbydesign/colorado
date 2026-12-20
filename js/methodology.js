@@ -51,10 +51,12 @@ const names = (list) => (list.length === 1 ? list[0] : `${list.slice(0, -1).join
 const cell = (kind, svg, lines, ok) => `<div class="dia-cell"><b>${kind}</b>${svg}${lines.map((l) => `<span>${l}</span>`).join('')}<span class="${ok ? 'yes' : 'no'}">${ok ? '✓ Counts' : '✗ Does not count'}</span></div>`;
 
 // Drawing 1: half the land rule. Risk land fills `frac` of the property from the left.
-function lot(w, frac, fill, house) {
-  const h = 100, hx = w * frac + (w * (1 - frac) - 26) / 2;
-  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h}" fill="#2b2b2b"/><rect width="${w * frac}" height="${h}" fill="${fill}"/>
-    ${house ? `<g transform="translate(${Math.round(hx)},36)"><rect y="10" width="26" height="18" fill="#ddd"/><path d="M-3 11 L13 0 L29 11 Z" fill="#ddd"/></g>` : ''}
+// house: 'dry' = centred on the dry side; 'half' = straddling the edge, its left half under the risk colour; 'wet' = inside the risk strip.
+function lot(w, frac, fill, house, shop) {
+  const h = 100, edge = w * frac, hx = house === 'half' ? edge - 13 : house === 'wet' ? (edge - 26) / 2 : edge + (w - edge - 26) / 2;
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h}" fill="#2b2b2b"/><rect width="${edge}" height="${h}" fill="${fill}"/>
+    ${house ? `<g transform="translate(${Math.round(hx)},36)">${shop ? '<rect y="4" width="26" height="24" fill="#ddd"/><rect x="-2" y="2" width="30" height="4" fill="#ddd"/><rect x="4" y="10" width="7" height="6" fill="#555"/><rect x="15" y="10" width="7" height="6" fill="#555"/><rect x="10" y="19" width="6" height="9" fill="#555"/>' : '<rect y="10" width="26" height="18" fill="#ddd"/><path d="M-3 11 L13 0 L29 11 Z" fill="#ddd"/>'}</g>` : ''}
+    ${house === 'half' || house === 'wet' ? `<rect x="${Math.round(hx) - 3}" y="36" width="${house === 'wet' ? 32 : Math.round(edge - hx) + 3}" height="28" fill="${fill}" opacity=".6"/>` : ''}
     <rect x="1" y="1" width="${w - 2}" height="${h - 2}" fill="none" stroke="#fff" stroke-width="2"/></svg>`;
 }
 
@@ -65,22 +67,23 @@ function parcelRule(hz) {
   return `<figure class="dia" role="group" aria-label="How a property counts as at ${hz === 'flood' ? 'high flood' : 'elevated wildfire'} risk">
     <div class="dia-key"><span><i class="k-lot"></i>Property (its land, as the county draws it)</span><span><i style="background: ${fill}"></i>${land}</span></div>
     <div class="dia-row">
-      ${cell('House lot', lot(150, 0.7, fill, true), [`70% ${word}`], true)}
-      ${cell('Farm or ranch', lot(190, 0.3, fill), [`30% ${word}`], false)}
+      ${cell('Home', lot(150, 0.7, fill, 'dry'), [`70% ${word}`], true)}
+      ${cell('Business', lot(130, 0.5, fill, 'half', true), [`50% ${word}`], true)}
       ${cell('Vacant land', lot(120, 0.5, fill), [`50% ${word}`], true)}
+      ${cell('Farm or ranch', lot(190, 0.3, fill, 'wet'), [`30% ${word}`], false)}
     </div>
-    <figcaption>Half or more of the land counts. We measure land, not buildings, so the house lot counts even though its house is ${safe}.</figcaption></figure>`;
+    <figcaption>Every property is measured the same way, whatever it is: homes, businesses, farms, campuses, government land and vacant lots. Half or more of the land counts. We measure land, not buildings, so a home counts even when the house is ${safe}.</figcaption></figure>`;
 }
 
 // Drawing 2: public assets. Points count with risky land within 100 ft; shapes count if they touch it.
-const BAND = '<path d="M0,104 C60,96 120,112 180,100 L180,140 L0,140 Z" fill="#3a7fc3"/>';
+const BAND = (c = '#3a7fc3') => `<path d="M0,104 C60,96 120,112 180,100 L180,140 L0,140 Z" fill="${c}"/>`;
 const RING = (cy) => `<circle cx="90" cy="${cy}" r="44" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-dasharray="4 4" stroke-width="1.5"/><circle cx="90" cy="${cy}" r="6" fill="#fff"/>`;
 const ASSET_RULE = `<figure class="dia" role="group" aria-label="How a public asset counts as at risk">
-  <div class="dia-key"><span><i style="background: #3a7fc3"></i>Floodplain or land at elevated wildfire risk</span><span><i class="k-ring"></i>100 ft around the asset</span></div>
+  <div class="dia-key"><span><i style="background: #3a7fc3"></i>Floodplain</span><span><i style="background: #f27407"></i>Land at elevated wildfire risk</span><span><i class="k-ring"></i>100 ft around the asset</span></div>
   <div class="dia-row eq">
-    ${cell('Fire station', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND}${RING(76)}<line x1="90" y1="76" x2="134" y2="76" stroke="#fff"/><text x="112" y="70" text-anchor="middle">100 ft</text></svg>`, ['Risky land within 100 ft'], true)}
-    ${cell('School', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND}${RING(48)}</svg>`, ['Nothing within 100 ft'], false)}
-    ${cell('Park', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND}<path d="M35,40 L150,32 L160,106 L40,108 Z" fill="rgba(116,196,118,.35)" stroke="#74c476" stroke-width="2"/></svg>`, ['Touches risky land'], true)}
+    ${cell('Fire station', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND()}${RING(76)}<line x1="90" y1="76" x2="134" y2="76" stroke="#fff"/><text x="112" y="70" text-anchor="middle">100 ft</text></svg>`, ['Risky land within 100 ft'], true)}
+    ${cell('Park', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND('#f27407')}<path d="M35,40 L150,32 L160,106 L40,108 Z" fill="rgba(116,196,118,.35)" stroke="#74c476" stroke-width="2"/></svg>`, ['Touches risky land'], true)}
+    ${cell('School', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND()}${RING(48)}</svg>`, ['Nothing within 100 ft'], false)}
   </div>
   <figcaption>Places on the map as a point (schools, hospitals, fire stations) count when risky land is within 100 ft. Parks and Superfund sites are drawn as shapes, and count if any part touches risky land.</figcaption></figure>`;
 
@@ -102,6 +105,11 @@ function topics(places) {
       '<b>High</b> means half or more of its land is in Colorado’s top 30%. <b>Medium</b> is the rest.',
       'Levels are ranked within Colorado, so a place can show a different level on the Forest Service’s national website.',
     ], ['wrc']],
+    ['assets', 'Public Assets', 'var(--accent)', [
+      '17 kinds of public places, such as schools, hospitals, fire stations, bridges and power plants.',
+      ASSET_RULE,
+      'An asset counts as at risk when the floodplain, or land at elevated wildfire risk, is within 100 ft of it. Parks and Superfund sites count if any part touches it.',
+    ], Object.keys(SRC).filter((k) => k.startsWith('a_'))],
     ['wx', 'Extreme Weather', 'var(--heat)', [
       'These numbers describe a place, not individual properties. All are yearly averages for 2006 to 2025.',
       '<b>Days 90°F or Hotter:</b> days when the high reached 90°F or hotter, where people live.',
@@ -109,11 +117,6 @@ function topics(places) {
       '<b>Weeks in Severe Drought:</b> weeks when half or more of the county was in severe drought or worse.',
       'County popups also show crop insurance payouts for drought (not adjusted for inflation), and for ski counties, tourism jobs and snowpack.',
     ], ['prism', 'acis', 'usdm', 'rma', 'qcew', 'snotel', 'openskimap']],
-    ['assets', 'Public Assets', 'var(--accent)', [
-      '17 kinds of public places, such as schools, hospitals, fire stations, bridges and power plants.',
-      ASSET_RULE,
-      'An asset counts as at risk when the floodplain, or land at elevated wildfire risk, is within 100 ft of it. Parks and Superfund sites count if any part touches it.',
-    ], Object.keys(SRC).filter((k) => k.startsWith('a_'))],
     ['people', 'Property and People', 'var(--muted)', [
       '<b>One property file.</b> We combined every county’s parcel records into one statewide file, with one ID for each property. Each property stays with the county that assesses it, and a point inside it shows which town and districts it falls in. Every number on the map and fact sheets adds up from that one file.',
       `<b>Property values</b> are what county assessors report, from state, county and commercial parcel data. Each county’s newest year is used (mostly 2023 to 2026). ${noValue.length ? `Dollar totals leave out counties with no value data (${names(noValue)}).` : 'Every county has property values.'}${most.length ? ` Most values are missing in ${names(most)}.` : ''}`,
