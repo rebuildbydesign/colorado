@@ -97,14 +97,13 @@ function topics(places) {
     ['flood', 'Flood', 'var(--flood)', [
       'A property counts as at <b>high flood risk</b> when half or more of its land is in the 100-year floodplain: land with a 1% chance of flooding in any year.',
       parcelRule('flood'),
-      'This is not an official flood determination and does not decide flood insurance. For a building, check <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener">FEMA’s Flood Map Service Center</a> or your county’s floodplain office.',
       `We use FEMA’s digital flood maps. Where FEMA has no current digital map, we use newer Colorado state flood maps (${names(state)} counties) or FEMA’s preliminary map (${names(prelim)} County).`,
       `${noMap.length} counties have no digital FEMA flood map (${names(noMap)}), and in Garfield County FEMA’s digital map covers only the area around Silt. Gaps show as a dotted pattern, never as zero risk.`,
     ], ['nfhl', 'cwcb', 'fema_prelim']],
     ['fire', 'Wildfire', 'var(--fire)', [
-      'The U.S. Forest Service scores how much harm a wildfire could do to a home on each piece of land. We ranked those scores across Colorado. A property counts as at <b>elevated wildfire risk</b> when half or more of its land is in Colorado’s top 60%.',
+      'The U.S. Forest Service scores how much harm a wildfire could do to a home on each piece of land. We ranked those scores across Colorado. A property counts as at <b>elevated wildfire risk</b> when half or more of its land is at Colorado’s 40th percentile or higher.',
       parcelRule('fire'),
-      '<b>High:</b> half or more of its land is in Colorado’s top 30%. <b>Medium:</b> elevated, but not High.',
+      '<b>High (70th Percentile and Up):</b> half or more of its land is at Colorado’s 70th percentile or higher. <b>Medium (40th to 70th Percentile):</b> half or more is at the 40th or higher, but less than half is at the 70th.',
       'Levels compare Colorado places with each other. The Forest Service’s own website can rank against the whole country, so its level for a place can differ.',
     ], ['wrc']],
     ['assets', 'Public Assets', 'var(--accent)', [
