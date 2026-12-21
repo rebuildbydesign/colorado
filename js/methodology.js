@@ -75,17 +75,17 @@ function parcelRule(hz) {
     <figcaption>Every property is measured the same way, whatever it is: homes, businesses, farms, campuses, government land and vacant lots. Half or more of the land counts. We measure land, not buildings, so a home can count when its house is ${safe}, and a farm does not count when its house is ${wet}.</figcaption></figure>`;
 }
 
-// Drawing 2: public assets. Points count with risky land within 100 ft; shapes count if they touch it.
+// Drawing 2: public assets. Every asset counts with risky land within 100 ft: from the point, or from the edge of a park or Superfund site.
 const BAND = (c = '#3a7fc3') => `<path d="M0,104 C60,96 120,112 180,100 L180,140 L0,140 Z" fill="${c}"/>`;
 const RING = (cy) => `<circle cx="90" cy="${cy}" r="44" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-dasharray="4 4" stroke-width="1.5"/><circle cx="90" cy="${cy}" r="6" fill="#fff"/>`;
 const ASSET_RULE = `<figure class="dia" role="group" aria-label="How a public asset counts as at risk">
   <div class="dia-key"><span><i style="background: #3a7fc3"></i>Floodplain</span><span><i style="background: #f27407"></i>Land at Elevated Wildfire Risk</span><span><i class="k-ring"></i>100 ft Around the Asset</span></div>
   <div class="dia-row eq">
     ${cell('Fire station', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND()}${RING(76)}<line x1="90" y1="76" x2="134" y2="76" stroke="#fff"/><text x="112" y="70" text-anchor="middle">100 ft</text></svg>`, ['Risky land within 100 ft'], true)}
-    ${cell('Park', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND('#f27407')}<path d="M35,40 L150,32 L160,106 L40,108 Z" fill="rgba(116,196,118,.35)" stroke="#74c476" stroke-width="2"/></svg>`, ['Touches risky land'], true)}
+    ${cell('Park', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND('#f27407')}<rect x="18" y="4" width="146" height="108" rx="44" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-dasharray="4 4" stroke-width="1.5"/><path d="M62,50 L116,48 L120,66 L64,68 Z" fill="rgba(116,196,118,.35)" stroke="#74c476" stroke-width="2"/></svg>`, ['Risky land within 100 ft'], true)}
     ${cell('School', `<svg viewBox="0 0 180 140" aria-hidden="true">${BAND()}${RING(48)}</svg>`, ['Nothing within 100 ft'], false)}
   </div>
-  <figcaption>Places on the map as a point (schools, hospitals, fire stations) count when risky land is within 100 ft. Parks and Superfund sites are drawn as shapes, and count if any part touches risky land.</figcaption></figure>`;
+  <figcaption>Every public asset counts when risky land is within 100 ft. For parks and Superfund sites, the 100 ft starts at the edge of the site. For all others, such as schools and fire stations, it starts at a point on the map.</figcaption></figure>`;
 
 function topics(places) {
   const counties = (src) => Object.values(places).filter((p) => p.level === 'county' && p.flood_source === src).map((p) => p.name.replace(/ County$/, '')).sort();
