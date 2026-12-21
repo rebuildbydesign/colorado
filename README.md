@@ -5,3 +5,5 @@ Rebuild by Design's interactive map of flood risk and wildfire risk for properti
 Live: https://rebuildbydesign.github.io/colorado/
 
 Static site, no build step. Mapbox GL JS v3. Data in `data/`, vector tiles in `tiles/`.
+
+Fonts: `fonts/` holds Apercu Pro (Colophon Foundry), licensed to Rebuild by Design. It is not covered by this repository and may not be reused.

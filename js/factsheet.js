@@ -227,14 +227,14 @@ function gaps(p) {
 }
 
 // Too long for one Letter page (e.g. review boxes + hot days row): tighten step by step, only as far as needed.
-// Goal: all text on the page with at least 10px to spare (the bottom padding may shrink).
+// Goal: the full bottom margin. If the steps are not enough, 10px to spare is still fine (overPage); past that, tables drop a row.
 // Measured in the Letter layout even on a narrow screen (html.measure turns the phone rules off), so print gets the same sheet.
 const measured = (f) => { document.documentElement.classList.add('measure'); try { return f(); } finally { document.documentElement.classList.remove('measure'); } };
 const overPage = (el) => measured(() => el.scrollHeight - parseFloat(getComputedStyle(el).paddingBottom) + 10 > 11 * 96);
 function fitPage(el) { measured(() => fitLetter(el)); }
 function fitLetter(el) {
   el.classList.remove('fit1', 'fit2', 'fit3');
-  const over = () => el.scrollHeight - parseFloat(getComputedStyle(el).paddingBottom) + 10 > 11 * 96;
+  const over = () => el.scrollHeight > 11 * 96; // tighten as soon as a sheet runs into its bottom margin
   for (const k of ['fit1', 'fit2', 'fit3']) {
     if (!over()) break;
     el.classList.add(k);
@@ -280,6 +280,8 @@ function sheet(id, p, places, shapes, heat, weather) {
 async function init() {
   document.body.classList.add('db'); // design B (Judy 18 Dec): dark section bands, no row rules
   await window.gateOpen; // same password page as the map
+  // The one-page fit is measured in Apercu, so wait for it (3 s at most, then the fallback font is measured instead).
+  await Promise.race([Promise.all(['400', '700'].map((w) => document.fonts.load(`${w} 14px "Apercu Pro"`))).catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
   const views = ['county', 'town', ...DISTRICT_VIEWS];
   const [places, heat, weather, ...geo] = await Promise.all([get('data/places.json'), get('data/heat.json'), get('data/weather.json'), ...views.map((v) => get(VIEWS[v].file))]);
   const shapes = Object.fromEntries(views.map((v, i) => [v, geo[i]]));
