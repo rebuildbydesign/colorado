@@ -18,7 +18,7 @@ export function heatLegend(heat) {
   const labels = [`${b[0]} to ${b[1]} days`, `${b[1]} to ${b[2]}`, `${b[2]} to ${b[3]}`, `${b[3]} to ${b[4]}`, `${b[4]} or more`];
   return `<div class="legend-title">Days 90°F or Hotter a Year</div>
     <ul class="legend-list">${ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${legendCase(labels[i])}</li>`).reverse().join('')}
-      <li><span class="sw" style="background:none;border:1px solid #6d7275"></span>Under 1 day</li></ul>
+      <li><span class="sw" style="background:none;border:1px solid #6d7275"></span>Under 1 Day</li></ul>
     <p class="legend-note">Average a year, 2006 to 2025.</p>`;
 }
 

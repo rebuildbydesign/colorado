@@ -45,7 +45,8 @@ export function finding(colorado, hz, lv) {
     ${hz === 'flood' || state.asset_fire ? `<p><b>${count(a[hz])}</b> of ${count(a.n)} public assets</p>` : ''}`;
 }
 
-export function legend(hz, assetsOn, riskOnly, ready, lv, counts) {
+// near = zoomed in to single properties: no size note, and the no-map pattern only when it is on screen (gap).
+export function legend(hz, assetsOn, riskOnly, ready, lv, counts, near = false, gap = true) {
   const words = hazardWords(ready ? hz : 'flood', lv); // at high flood risk
   const on = (k, html) => (lv === 'all' || lv === k ? html : '');
   const h = HAZARDS[hz];
@@ -55,8 +56,8 @@ export function legend(hz, assetsOn, riskOnly, ready, lv, counts) {
     both: li('sw sw-both', `Property ${hazardWords('both', lv)}`) }[hz];
   return `<div class="legend-title">${h.label}</div>
     <ul class="legend-list">${risk}
-      ${hz === 'fire' ? '' : li('sw sw-dots', 'No flood map available')}</ul>
-    ${hz === 'fire' ? '<p class="legend-note">Large parcels look bigger than their share of properties.</p>' : ''}
+      ${hz === 'fire' || (near && !gap) ? '' : li('sw sw-dots', 'No flood map available')}</ul>
+    ${hz === 'fire' && !near ? '<p class="legend-note">Large parcels look bigger than their share of properties.</p>' : ''}
     ${assetsOn ? `<div class="legend-title legend-sub">Public Assets${ready ? '' : ' (Flood Only for Now)'}</div><ul class="legend-list">
       ${counts ? li('dot dot-count', riskOnly ? `Number ${words} in each county` : 'Number in each county')
     : li('dot dot-asset', words.replace(/^at (.)/, (_, x) => x.toUpperCase())) + (riskOnly ? '' : li('dot dot-n', `Not ${words}${ready && hz === 'fire' ? '' : ', or no flood map'}`))}</ul>` : ''}`;

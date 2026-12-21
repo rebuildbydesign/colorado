@@ -23,7 +23,7 @@ const isMobile = () => matchMedia('(max-width: 760px)').matches;
 const state = { hazard: 'flood', level: 'all', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
 let heat, weather; // weather.json: Days Above 32°F, Severe Drought (no file = Days 90°F or Hotter only)
 state.climate = ['snow', 'drought'].includes(new URLSearchParams(location.search).get('climate')) ? new URLSearchParams(location.search).get('climate') : 'heat';
-let map, places, shapes, labels, popup, picked = null, hoverTip, placeTip, hovered = null;
+let map, places, shapes, labels, geocoder, popup, picked = null, hoverTip, placeTip, hovered = null;
 
 async function loadData() {
   const get = (url) => fetch(url).then((r) => {
@@ -59,6 +59,7 @@ function closePanel() {
   $('#panel').hidden = true;
   $('#finding').hidden = false;
   setSelected(map, state.view, null);
+  showHomeButton();
   $('#place-select').value = '';
   history.replaceState(null, '', location.pathname + location.search);
 }
@@ -95,12 +96,25 @@ function selectPlace(id, { fit = true, at, address = null } = {}) {
   setSelected(map, state.view, id);
   $('#place-select').value = id;
   openPanel(id);
+  showHomeButton();
   history.replaceState(null, '', `#${linkName(id, places[id])}`);
   closeControls(); // phones: show the popup, not the controls on top of it
   if (!fit) return;
   const feature = shapes[state.view].features.find((f) => f.properties.PLACE_ID === id);
   if (fit === 'slide') slideIntoView(bbox(feature.geometry), at);
   else map.fitBounds(bbox(feature.geometry), { padding: mapPadding(), maxZoom: 12, duration: 800 });
+}
+
+// Back to Statewide: closes the place and shows all of Colorado, keeping the hazard picked. The title link starts over.
+const homeView = () => ({ padding: isMobile() ? { top: 50, bottom: 300, left: 20, right: 20 } : { top: 40, bottom: 40, left: 40, right: 330 } }); // clear of the statewide card
+function showHomeButton() {
+  $('#home-btn').hidden = !state.selected && map.getZoom() < map.cameraForBounds(CO_BOUNDS, homeView()).zoom + 0.5;
+}
+function goHome() {
+  popup?.remove();
+  geocoder?.clear(); // also takes the address pin off
+  closePanel();
+  map.fitBounds(CO_BOUNDS, { ...homeView(), duration: 800 });
 }
 
 // ---------- sidebar ----------
@@ -145,9 +159,17 @@ function updateAssets() {
   updateLegend();
 }
 
+// Zoomed in to single properties, the legend lists only what is on screen.
+let gapInView = true;
+const zoomedIn = () => map.getZoom() >= ZOOM.parcels;
+function checkGap() {
+  const seen = !zoomedIn() || map.queryRenderedFeatures({ layers: [placeLayer(state.view, 'nofema')] }).length > 0;
+  if (seen !== gapInView) { gapInView = seen; updateLegend(); }
+}
+
 function updateLegend() {
   if (state.heat) return;
-  const html = legend(state.hazard, state.assetsOn, state.riskOnly, places.STATE.asset_fire, state.level, map.getZoom() < ZOOM.assetDots);
+  const html = legend(state.hazard, state.assetsOn, state.riskOnly, places.STATE.asset_fire, state.level, map.getZoom() < ZOOM.assetDots, zoomedIn(), gapInView);
   $('#legend').innerHTML = html;
   $('#legend-controls').innerHTML = html; // phones: the legend sits in Map Controls
 }
@@ -319,14 +341,16 @@ function bindMap() {
     if (matchMedia('(hover: hover)').matches) { updateHoverTip(e); updatePlaceTip(e, f); }
   });
   // The legend follows the switch from county counts to dots.
-  let counts = map.getZoom() < ZOOM.assetDots;
-  map.on('zoom', () => { const c = map.getZoom() < ZOOM.assetDots; if (c !== counts) { counts = c; updateLegend(); } });
+  const step = () => `${map.getZoom() < ZOOM.assetDots}${zoomedIn()}`;
+  let last = step();
+  map.on('zoom', () => { showHomeButton(); const s = step(); if (s !== last) { last = s; updateLegend(); } });
+  map.on('idle', checkGap);
   map.getCanvas().addEventListener('mouseleave', () => { hoverTip?.remove(); placeTip?.remove(); hoverTip = placeTip = null; });
 
 }
 
 function bindGeocoder() {
-  const geocoder = new MapboxGeocoder({
+  geocoder = new MapboxGeocoder({
     accessToken: MAPBOX_TOKEN, mapboxgl, marker: true, countries: 'us',
     bbox: CO_BOUNDS.flat(), placeholder: 'Address or place name', flyTo: false, // we place the pin clear of the popup ourselves
   });
@@ -343,6 +367,7 @@ function bindGeocoder() {
 
 function bindPanel() {
   $('#panel-close').addEventListener('click', closePanel);
+  $('#home-btn').addEventListener('click', goHome);
   // Hot days bars: bring the hovered year to the front so its label sits over the neighbouring bars.
   $('#panel').addEventListener('mouseover', (e) => { const g = e.target.closest?.('.heat-bars .yr'); if (g && g.nextElementSibling) g.parentNode.appendChild(g); });
   $('#panel').addEventListener('click', (e) => {
@@ -370,7 +395,7 @@ async function init() {
   mapboxgl.accessToken = MAPBOX_TOKEN;
   map = new mapboxgl.Map({
     container: 'map', style: BASEMAP, bounds: CO_BOUNDS, projection: 'mercator', maxBounds: [[-124, 27], [-88, 50]], // no panning far from Colorado
-    fitBoundsOptions: { padding: isMobile() ? { top: 50, bottom: 300, left: 20, right: 20 } : { top: 40, bottom: 40, left: 40, right: 330 } }, // clear of the statewide card attributionControl: true,
+    fitBoundsOptions: homeView(),
   });
   map.setMinZoom(Math.max(0, map.getZoom() - 0.75)); // zoom out only a little past the statewide view
   map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
