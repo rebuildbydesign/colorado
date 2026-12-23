@@ -216,14 +216,24 @@ function repsLines(p, places) {
 }
 
 // Grouped by gap type, so a district with many gap counties still fits on the page.
-function gaps(p) {
+function gaps(p, places) {
+  const draft = draftNote(p, places);
   const bare = (c) => c.replace(/ County$/, '');
   const items = p.gaps?.length
     ? Object.keys(GAP_WORDS).map((k) => [k, p.gaps.filter((g) => g.kind === k).map((g) => bare(g.county))]).filter(([, cs]) => cs.length)
       .map(([k, cs]) => `${GAP_WORDS[k][0].toUpperCase() + GAP_WORDS[k].slice(1)} in ${cs.join(', ')} ${cs.length > 1 ? 'counties' : 'County'}`)
     : Object.keys(GAP_WORDS).filter((k) => p[k]).map((k) => GAP_WORDS[k][0].toUpperCase() + GAP_WORDS[k].slice(1));
-  if (!items.length) return '';
-  return `<section class="gaps"><b>Data gaps.</b> ${items.join('. ')}. Numbers here are too low where data is missing; they are never counted as zero risk.</section>`;
+  if (!items.length) return draft ? `<section class="gaps">${draft}</section>` : '';
+  return `<section class="gaps"><b>Data gaps.</b> ${items.join('. ')}. Numbers here are too low where data is missing; they are never counted as zero risk.${draft ? ` ${draft}` : ''}</section>`;
+}
+
+// 22 Dec 2026: CWCB draft floodplains (Julie Bahr): numbers may be published if marked draft and subject to change.
+function draftNote(p, places) {
+  const ids = p.level === 'county' ? [] : p.county_ids || Object.keys(p.by_county || {});
+  const cs = (p.level === 'county' ? (p.flood_source === 'draft' ? [p.name] : []) : ids.filter((c) => places[c]?.flood_source === 'draft').map((c) => places[c].name))
+    .map((n) => n.replace(/ County$/, ''));
+  if (!cs.length || p.no_parcels) return '';
+  return `<b>Draft flood map</b> (subject to change): ${esc(cs.join(', '))}.`;
 }
 
 // Too long for one Letter page (e.g. review boxes + hot days row): tighten step by step, only as far as needed.
@@ -268,7 +278,7 @@ function sheet(id, p, places, shapes, heat, weather) {
     ${assetTable(p)}
     ${p.level === 'town' ? '' : breakdown(p, places)}
   </div>
-  ${gaps(p)}
+  ${gaps(p, places)}
   </section>
   ${weatherSection(id, p, places, heat, weather)}
   <footer class="foot">

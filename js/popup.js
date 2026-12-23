@@ -110,11 +110,17 @@ function hazardTabs(p, hz, heatOn, tab) {
   }).join('')}${tab}</div>`;
 }
 
+// 22 Dec 2026: counties here whose floodplain is CWCB's draft map (county itself, a town's counties, a district's counties).
+const draftCounties = (p, places) => (p.level === 'county' ? (p.flood_source === 'draft' ? [p.name] : [])
+  : (p.county_ids || Object.keys(p.by_county || {})).filter((c) => places[c]?.flood_source === 'draft').map((c) => places[c].name)).map((n) => n.replace(/ County$/, ''));
+
 // The picked hazard's numbers, with the notes that apply to them.
-function hazardCard(p, hz) {
+function hazardCard(p, hz, places) {
   const d = p[hz], g = gapFor(p, hz), noVal = d.value == null;
   const notes = [];
   if (p.partial_fema && hz !== 'fire') notes.push('FEMA’s flood map covers only the area around Silt, so this count is low.');
+  const draft = hz !== 'fire' && !p.no_parcels ? draftCounties(p, places) : [];
+  if (draft.length) notes.push(`Flood risk in ${esc(draft.join(', '))} ${draft.length > 1 ? 'counties' : 'County'} uses the state’s draft flood map, which is subject to change.`);
   if (p.most_values_missing && !p.no_values) notes.push('Most property values are missing here, so dollar totals are too low.');
   if (p.lv !== 'all' && hz !== 'flood' && !p.no_parcels) notes.push(`Showing ${p.lv === 'hi' ? 'High' : 'Medium'} wildfire risk only. Change it under Step 2. Ranks count both levels.`);
   if (isTop(p, hz)) notes.push(`<span class="rank-top key"></span> Boxed rank = ${p.rank[hz][1] >= 20 ? 'top 10' : 'highest'} among Colorado ${KINDS[p.level]}.`);
@@ -133,7 +139,7 @@ export function placePanel(place, places, hz, lv, { id, address, ready, heat, he
   const cl = heatOn ? (weather ? climate : 'heat') : null; // Extreme Weather: heat | snow | drought
   const lower = [cl === 'snow' ? snowPlaces(p, places, weather) : cl === 'drought' ? droughtPlaces(p, places, weather) : heatOn ? heatPlaces(p, places, heat) : placeSection(p, places, hz), districtSection(p, places, address)].filter(Boolean);
   const body = cl === 'snow' ? snowBody(p, id, places, weather, cl) : cl === 'drought' ? droughtBody(p, id, places, weather, cl) : heatOn ? heatCard(p, h, heat, cl) : `<div class="c-cols c-hz ${HAZARDS[hz].css}">
-    <div class="c-lcol">${hazardCard(p, hz)}</div>
+    <div class="c-lcol">${hazardCard(p, hz, places)}</div>
     <div class="c-rcol">${assetSection(p, ready ? hz : 'flood')}</div>
   </div>`;
   return `${head(p, id, places)}${hazardTabs(p, hz, heatOn, weatherTab(p, id, h, weather, cl || 'heat', heatOn))}

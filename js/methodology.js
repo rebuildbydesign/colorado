@@ -6,6 +6,7 @@ import { escapeHTML as esc } from './format.js';
 const SRC = {
   nfhl: ["FEMA National Flood Hazard Layer", "FEMA, statewide file Dec 2026", "https://www.fema.gov/flood-maps/national-flood-hazard-layer"],
   cwcb: ["Colorado Hazard Mapping (state flood maps, 6 counties)", "Colorado Water Conservation Board", "https://coloradohazardmapping.com/"],
+  cwcb_draft: ["Colorado draft flood maps (6 counties, draft and subject to change)", "Colorado Water Conservation Board, Dec 2026", "https://coloradohazardmapping.com/floodHazard"],
   fema_prelim: ["FEMA preliminary flood map (Costilla County)", "FEMA, 2021", "https://hazards.fema.gov/arcgis/rest/services/PrelimPending/Prelim_NFHL/MapServer/21"],
   wrc: ["Wildfire Risk to Communities: Risk to Homes", "USDA Forest Service, 2024", "https://wildfirerisk.org/about/methods/"],
   prism: ["PRISM daily temperature", "PRISM Climate Group, Oregon State University", "https://prism.oregonstate.edu/"],
@@ -89,7 +90,7 @@ const ASSET_RULE = `<figure class="dia" role="group" aria-label="How a public as
 
 function topics(places) {
   const counties = (src) => Object.values(places).filter((p) => p.level === 'county' && p.flood_source === src).map((p) => p.name.replace(/ County$/, '')).sort();
-  const state = counties('state'), prelim = counties('prelim');
+  const state = counties('state'), prelim = counties('prelim'), draft = counties('draft');
   const noMap = Object.values(places).filter((p) => p.level === 'county' && p.no_fema).map((p) => p.name.replace(/ County$/, '')).sort();
   const most = Object.values(places).filter((p) => p.level === 'county' && p.most_values_missing).map((p) => p.name);
   const noValue = [...new Set([...places.STATE.flood.no_value, ...places.STATE.fire.no_value])];
@@ -97,9 +98,9 @@ function topics(places) {
     ['flood', 'Flood', 'var(--flood)', [
       'A property counts as at <b>high flood risk</b> when half or more of its land is in the 100-year floodplain: land with a 1% chance of flooding in any year.',
       parcelRule('flood'),
-      `We use FEMA’s digital flood maps. Where FEMA has no current digital map, we use newer Colorado state flood maps (${names(state)} counties) or FEMA’s preliminary map (${names(prelim)} County).`,
+      `We use FEMA’s digital flood maps. Where FEMA has no current digital map, we use newer Colorado state flood maps (${names(state)} counties) or FEMA’s preliminary map (${names(prelim)} County).${draft.length ? ` In ${names(draft)} counties we use the state’s draft flood maps, which are subject to change. The draft floodplain itself is not drawn on the map.` : ''}`,
       `${noMap.length} counties have no digital FEMA flood map (${names(noMap)}), and in Garfield County FEMA’s digital map covers only the area around Silt. Gaps show as a dotted pattern, never as zero risk.`,
-    ], ['nfhl', 'cwcb', 'fema_prelim']],
+    ], ['nfhl', 'cwcb', 'cwcb_draft', 'fema_prelim']],
     ['fire', 'Wildfire', 'var(--fire)', [
       'The U.S. Forest Service scores how much harm a wildfire could do to a home on each piece of land. We ranked those scores across Colorado. A property counts as at <b>elevated wildfire risk</b> when half or more of its land is at Colorado’s 40th percentile or higher.',
       parcelRule('fire'),
