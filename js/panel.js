@@ -51,7 +51,7 @@ export function legend(hz, assetsOn, riskOnly, ready, lv, counts, near = false, 
   const on = (k, html) => (lv === 'all' || lv === k ? html : '');
   const h = HAZARDS[hz];
   const li = (cls, text, style = '') => `<li><span class="${cls}"${style && ` style="${style}"`}></span>${legendCase(text)}</li>`;
-  const risk = { flood: li('sw sw-parcel', 'Property at high flood risk') + li('sw sw-floodplain', '100-year floodplain') + li('sw sw-floodplain500', '500-year floodplain (where FEMA mapped it)'),
+  const risk = { flood: li('sw sw-parcel', 'Property at high flood risk') + li('sw sw-floodplain', '100-year floodplain') + li('sw sw-floodplain500', '500-year floodplain'),
     fire: on('hi', li('sw sw-hi', 'High (70th percentile and up)')) + on('mo', li('sw sw-mo', 'Medium (40th to 70th percentile)')),
     both: li('sw sw-both', `Property ${hazardWords('both', lv)}`) }[hz];
   return `<div class="legend-title">${h.label}</div>

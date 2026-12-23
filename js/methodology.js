@@ -99,7 +99,7 @@ function topics(places) {
       'A property counts as at <b>high flood risk</b> when half or more of its land is in the 100-year floodplain: land with a 1% chance of flooding in any year.',
       parcelRule('flood'),
       `We use FEMA’s digital flood maps. Where FEMA has no current digital map, we use newer Colorado state flood maps (${names(state)} counties) or FEMA’s preliminary map (${names(prelim)} County).${draft.length ? ` In ${names(draft)} counties we use the state’s draft flood maps, which are subject to change. The draft floodplain itself is not drawn on the map.` : ''}`,
-      'The map also shows FEMA’s 500-year floodplain (land with a 0.2% chance of flooding in any year) where FEMA mapped it, for context only. It is not counted in any number. Many counties have no 500-year map.',
+      'The map also shows FEMA’s 500-year floodplain: land with a 0.2% chance of flooding in any year. FEMA has mapped it in only 44 of 64 counties, so a place with no 500-year floodplain on the map may just not be mapped yet. It is shown for context only and is not counted in any number.',
       `${noMap.length} counties have no digital FEMA flood map (${names(noMap)}), and in Garfield County FEMA’s digital map covers only the area around Silt. Gaps show as a dotted pattern, never as zero risk.`,
     ], ['nfhl', 'cwcb', 'cwcb_draft', 'fema_prelim']],
     ['fire', 'Wildfire', 'var(--fire)', [
