@@ -184,7 +184,7 @@ function setHeat() {
       map.setLayoutProperty(placeLayer(v, part), 'visibility', 'none'); // a filter alone sometimes leaves pattern fills painted
     }
   }
-  for (const id of ['floodplain', 'parcels-far', 'parcels-far-line', 'parcels', 'parcels-line', 'fire-far', 'fire', 'fire-line', 'both-far', 'both-far-line', 'both']) map.setLayoutProperty(id, 'visibility', 'none');
+  for (const id of ['floodplain500', 'floodplain', 'floodplain500-line', 'parcels-far', 'parcels-far-line', 'parcels', 'parcels-line', 'fire-far', 'fire', 'fire-line', 'both-far', 'both-far-line', 'both']) map.setLayoutProperty(id, 'visibility', 'none');
   const cl = weather ? state.climate : 'heat'; // Extreme Weather: Days 90°F or Hotter | Days Above 32°F | Severe Drought
   map.setLayoutProperty('heat', 'visibility', cl === 'heat' ? 'visible' : 'none');
   for (const k of ['drought', 'snow']) map.getLayer(k) && map.setLayoutProperty(k, 'visibility', cl === k ? 'visible' : 'none');

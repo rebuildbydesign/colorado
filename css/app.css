@@ -103,6 +103,7 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 .sw-hatch { background: repeating-linear-gradient(45deg, #26292b 0 3px, #6d7275 3px 4.5px); }
 .sw-dots { background: #26292b radial-gradient(circle, #a5d5f1 1.2px, transparent 1.4px) 0 0 / 6px 6px; }
 .sw-floodplain { background: var(--flood); }
+.sw-floodplain500 { background: #2ab7a9; } /* 23 Dec: 500-year floodplain, = COLORS.flood500 */
 .sw-parcel { background: var(--flood-lite); }
 .sw-both { background: var(--both-lite); }
 .legend-note { margin: 8px 0 0; font-size: 14px; color: #ddd; }

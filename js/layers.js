@@ -112,10 +112,22 @@ function addPlaceLines(map, view, before) {
 }
 
 function addHazardLayers(map, before) {
+  // 23 Dec 2026: FEMA's 500-year floodplain, shown for context only (not counted). Under the 100-year layer.
+  map.addSource('floodplain500', { type: 'vector', tiles: tiles('floodplain500'), minzoom: 4, maxzoom: 12, bounds: CO_BOUNDS.flat() });
+  map.addLayer({
+    id: 'floodplain500', type: 'fill', source: 'floodplain500', 'source-layer': 'floodplain500',
+    paint: { 'fill-color': COLORS.flood500, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 1, 13, 0.75] },
+  }, before);
   map.addSource('floodplain', { type: 'vector', tiles: tiles('floodplain'), minzoom: 4, maxzoom: 12, bounds: CO_BOUNDS.flat() });
   map.addLayer({
     id: 'floodplain', type: 'fill', source: 'floodplain', 'source-layer': 'floodplain',
     paint: { 'fill-color': COLORS.flood, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 0.55] },
+  }, before);
+  // Zoomed out, the 500-year band is thinner than a pixel: an outline keeps it visible, fading out by zoom 11.
+  map.addLayer({
+    id: 'floodplain500-line', type: 'line', source: 'floodplain500', 'source-layer': 'floodplain500', maxzoom: 11,
+    paint: { 'line-color': COLORS.flood500, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1, 9, 1.5],
+      'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 1, 11, 0] },
   }, before);
 
   map.addSource('parcels', { type: 'vector', tiles: tiles('parcels'), minzoom: 4, maxzoom: 13, bounds: CO_BOUNDS.flat() });
@@ -184,7 +196,7 @@ export function showHazard(map, hazard) {
     map.setFilter(placeLayer(v, 'nofema'), ['==', gap, 'no_fema']);
   }
   const show = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-  for (const id of ['floodplain', 'parcels-far', 'parcels-far-line', 'parcels', 'parcels-line']) show(id, hazard === 'flood');
+  for (const id of ['floodplain500', 'floodplain', 'floodplain500-line', 'parcels-far', 'parcels-far-line', 'parcels', 'parcels-line']) show(id, hazard === 'flood');
   for (const id of ['fire-far', 'fire', 'fire-line']) show(id, hazard === 'fire');
   for (const id of ['both-far', 'both-far-line', 'both']) show(id, hazard === 'both');
 }

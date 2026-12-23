@@ -19,7 +19,7 @@ export const CHAMBER = { house: 'Colorado State House', senate: 'Colorado State 
 
 export const COLORS = {
   fireMo: '#f27407', fireHi: '#e02b20', // wildfire Medium and High; same as --fire-mo and --fire-hi in app.css
-  flood: '#3a7fc3', floodLite: '#a5d5f1',
+  flood: '#3a7fc3', floodLite: '#a5d5f1', flood500: '#2ab7a9', // 23 Dec: 500-year floodplain, display only
   hatchBg: '#26292b', hatchLine: '#6d7275',
   fire: '#f27407', fireLite: '#ffa45c', both: '#8b5cf6', bothLite: '#c9b6ff',
   asset: '#74c476', assetNo: '#8b9094', // asset: same as --accent in app.css
